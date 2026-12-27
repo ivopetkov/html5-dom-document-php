@@ -323,12 +323,11 @@ trait QuerySelectors
                 $supportedSimpleSelectors = array_keys($simpleSelectors);
                 $supportedSimpleSelectorsExpression = '(?:(?:' . implode(')|(?:', $supportedSimpleSelectors) . '))';
                 $supportedSelectors = $supportedSimpleSelectors;
-                $supportedComplexOperators = array_keys($complexSelectors);
                 if ($operator === null) {
                     $operator = ',';
-                    foreach ($supportedComplexOperators as $complexOperator) {
-                        array_unshift($supportedSelectors, '(?:(?:(?:' . $supportedSimpleSelectorsExpression . '\s*\\' . $complexOperator . '\s*))+' . $supportedSimpleSelectorsExpression . ')');
-                    }
+                    $combinator = '(?:\s*[>+~]\s*|\s+)';
+                    $chain = $supportedSimpleSelectorsExpression . '(?:' . $combinator . $supportedSimpleSelectorsExpression . ')*';
+                    $supportedSelectors = [$chain];
                 }
                 $supportedSelectorsExpression = '(?:(?:' . implode(')|(?:', $supportedSelectors) . '))';
 
@@ -396,6 +395,14 @@ trait QuerySelectors
                                     $selectorFound = true;
                                     break;
                                 }
+                            }
+                        }
+                        // For mixed combinators, evaluate the prefix as the left side of the final operation.
+                        if (!$selectorFound && $operator === ',') {
+                            $pattern = '/^(?<left>' . $chain . ')(?<op>' . $combinator . ')(?<right>' . $supportedSimpleSelectorsExpression . ')$/';
+                            if (preg_match($pattern, $subSelector, $parts)) {
+                                $addSelectorToCall(2, trim($parts['op']) ?: ' ', [$parts['left'], $parts['right']]);
+                                $selectorFound = true;
                             }
                         }
                         if (!$selectorFound) {

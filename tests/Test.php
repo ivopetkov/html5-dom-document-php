@@ -525,6 +525,19 @@ class Test extends PHPUnit\Framework\TestCase
         $this->assertTrue($dom->querySelectorAll('span ~ div')->length === 3);
     }
 
+    public function testMixedSelectorCombinators()
+    {
+        $dom = new HTML5DOMDocument();
+        $dom->loadHTML('<body><div><strong><i>nested</i></strong></div>'
+            . '<strong data-label="a > b"><span><i>first</i></span><i>second</i></strong></body>');
+
+        $this->assertSame('first', $dom->querySelector('body>strong i')->textContent);
+        $this->assertSame(2, $dom->querySelectorAll('body > strong i')->length);
+        $this->assertSame('second', $dom->querySelector('body > strong span + i')->textContent);
+        $this->assertSame('nested', $dom->querySelector('body div > strong > i')->textContent);
+        $this->assertSame(2, $dom->querySelectorAll('body > strong[data-label="a > b"] i, body > strong > i')->length);
+    }
+
     /**
      * Tests multiple query selectors matching. If a query selector is not greedy problems may arise.
      */
